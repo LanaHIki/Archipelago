@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from Options import PerGameCommonOptions, Toggle, Choice,Range
+from Options import PerGameCommonOptions, Toggle, Choice, Range, OptionSet
 
 class charRando(Choice):
     """True rando or set per mission"""
@@ -54,6 +54,25 @@ class startingCharacter(Choice):
     option_DWRoxas = 19
     default = 0
     
+class ExcludedMissions(OptionSet):
+    """Missions omitted from this seed, including their checks and unlock items."""
+    display_name = "Excluded Missions"
+    valid_keys = {f"Mission {mission}" for mission in range(1, 92)}
+
+class MissionCount(Range):
+    """Total included missions, including the starting mission. Limited by exclusions."""
+    display_name = "Mission Count"
+    range_start = 1
+    range_end = 91
+    default = 91
+
+class MissionsRequired(Range):
+    """Mission clears required for the mission-completion goal. Ignored for icecream goals."""
+    display_name = "Missions Required"
+    range_start = 1
+    range_end = 91
+    default = 64
+
 @dataclass
 class DaysOpts(PerGameCommonOptions):
     charrando: charRando
@@ -61,3 +80,6 @@ class DaysOpts(PerGameCommonOptions):
     seasaltrequired : seasaltRequired
     seasaltpool : seasaltPool
     startchar : startingCharacter
+    excluded_missions: ExcludedMissions
+    mission_count: MissionCount
+    missions_required: MissionsRequired

@@ -916,17 +916,20 @@ DAYSREGIONS: typing.Dict[str,typing.List[str]] = {
 }
 
 def create_region(world):
+    included_regions = {getattr(RegionName, f"Mission{mission}") for mission in world.included_missions}
+    included_regions.update(("Menu", RegionName.DefeatRiku))
     for name,locations in DAYSREGIONS.items():
-        region = Region(name, world.player, world.multiworld)
+        if name in included_regions:
+            region = Region(name, world.player, world.multiworld)
 
-        for locationName in locations:
-            locationID = world.location_name_to_id[locationName]
-            location = DaysLocation(world.player, locationName, locationID, region)
-            region.locations.append(location)
-        world.multiworld.regions.append(region)
+            for locationName in locations:
+                locationID = world.location_name_to_id[locationName]
+                location = DaysLocation(world.player, locationName, locationID, region)
+                region.locations.append(location)
+            world.multiworld.regions.append(region)
         
         
-    for mission in range(1, 92):
+    for mission in world.included_missions:
         name = getattr(RegionName, f"Mission{mission}")
         region = world.multiworld.get_region(name, world.player)
         name = f"Completed Mission {mission}"
@@ -948,8 +951,7 @@ def create_region(world):
 def connect_regions(world):
     menu = world.multiworld.get_region("Menu",world.player)
 
-    for name in DAYSREGIONS:
-        if name != "Menu":
-            region = world.multiworld.get_region(name,world.player)
+    for region in world.multiworld.get_regions(world.player):
+        if region.name != "Menu":
             menu.connect(region)
             

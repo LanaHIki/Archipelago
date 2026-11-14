@@ -100,7 +100,7 @@ class DaysUI(GameManager):
             frozenset(localLocationRules.currentInventoryCounts.items()),
         )
         if self.ctx.goalChoice == goalChoice.option_Mission_Completed:
-            needed = 64 - len(self.ctx.completed)
+            needed = self.ctx.required_mission_clears - len(self.ctx.completed)
             if needed < 0:
                 needed = 0
             self.missionsDoneText.text = "Mission Completes Needed = " + str(needed)

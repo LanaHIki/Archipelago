@@ -119,6 +119,9 @@ class DaysContext(CommonContext):
             if cmd == "Connected":
                 #oh god it's growing, make different functions
                 self.slot_data = args["slot_data"]
+                self.included_missions = set(self.slot_data.get("included_missions", range(1, 92)))
+                self.required_mission_clears = self.slot_data.get("required_mission_clears", 64)
+                self.misionUnlocked = [mission for mission in self.misionUnlocked if mission in self.included_missions]
                 self.starting_mission = self.slot_data["starting_mission"]
                 self.chosenChar = self.slot_data["starting_character"]
                 self.scan = self.slot_data["Starting Inventory"]
@@ -172,6 +175,8 @@ class DaysContext(CommonContext):
             self.connectionStatus = False
             self.sendLock = asyncio.Lock()
             self.completed = set()
+            self.included_missions = set(range(1, 92))
+            self.required_mission_clears = 64
             self.slot_data = {}
             self.chosenChar = None;
             self.inventoryDone = asyncio.Event()
@@ -306,7 +311,7 @@ class DaysContext(CommonContext):
                 }])
 
         async def unlock_mission(self, mission : int):
-            if mission not in self.misionUnlocked:
+            if mission in self.included_missions and mission not in self.misionUnlocked:
                 self.misionUnlocked.append(mission)
 
         async def command_handeling(self,opcode,data):
@@ -338,7 +343,7 @@ class DaysContext(CommonContext):
         async def sendTable(self):
             data = bytearray()
             for mission in range(1, 92):
-                locked = int(mission not in self.misionUnlocked)
+                locked = int(mission not in self.included_missions or mission not in self.misionUnlocked)
                 data.extend([mission, locked])
             await self.send(0x06, data)
 
@@ -355,27 +360,28 @@ class DaysContext(CommonContext):
 
         async def mission_cleared(self, data):
             mission = data[0]
-            result = data[1]
+            if mission in self.included_missions:
+                result = data[1]
 
             
-            checks = mission_locations[mission]
-            locations = []
-            self.debugMyMissions.append([mission,result])
-            for name, check in checks.items():
-                if check.kind == "Clear":
-                    locations.append(KHDaysWorld.location_name_to_id[name])
+                checks = mission_locations[mission]
+                locations = []
+                self.debugMyMissions.append([mission,result])
+                for name, check in checks.items():
+                    if check.kind == "Clear":
+                        locations.append(KHDaysWorld.location_name_to_id[name])
             
-            self.debugMissionLocations.append(locations)
-            await self.check_locations(locations)
-            self.completed.add(mission)
-            await self.sendDone()
+                self.debugMissionLocations.append(locations)
+                await self.check_locations(locations)
+                self.completed.add(mission)
+                await self.sendDone()
 
         async def recheckMissions(self):
             for mission, checks in mission_locations.items():
                 for name, check in checks.items():
                     if check.kind == "Clear":
                         loc = KHDaysWorld.location_name_to_id[name]
-                        if loc in self.checked_locations:
+                        if mission in self.included_missions and loc in self.checked_locations:
                             self.completed.add(mission)
             await self.sendDone()
 
@@ -386,22 +392,23 @@ class DaysContext(CommonContext):
 
         async def goalCheck(self):
             if self.goalChoice == goalChoice.option_Mission_Completed:
-                if len(self.completed) >= 64:
+                if len(self.completed) >= self.required_mission_clears:
                     await self.send(0x05, bytes([1]))
             elif self.goalChoice == goalChoice.option_SeaSalt_Icecream:
                 if self.seaSaltGotten >= self.seaRequired:
                     await self.send(0x05,bytes([1]))
         async def chest_opened(self, data):
             mission = data[0]
-            slot = data[1]
-            checks = mission_locations[mission]
-            locations = []
-            self.debugMyChests.append([mission,slot])
-            for name, check in checks.items():
-                if check.kind == "Chest" and check.slot == slot:
-                    locations.append(KHDaysWorld.location_name_to_id[name])
-            self.debugChestLocations.append(locations)
-            await self.check_locations(locations)
+            if mission in self.included_missions:
+                slot = data[1]
+                checks = mission_locations[mission]
+                locations = []
+                self.debugMyChests.append([mission,slot])
+                for name, check in checks.items():
+                    if check.kind == "Chest" and check.slot == slot:
+                        locations.append(KHDaysWorld.location_name_to_id[name])
+                self.debugChestLocations.append(locations)
+                await self.check_locations(locations)
 
         async def sendCharRandoSetting(self):
             await self.send(0x21,bytes([self.charRando]))

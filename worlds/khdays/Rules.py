@@ -6,7 +6,7 @@ from .Names import ItemName
 from .Options import goalChoice, charRando
 from .Names import LocationName
 def set_rules(world):
-    for mission in range(1, 92):
+    for mission in world.included_missions:
         name = getattr(RegionName, f"Mission{mission}")
         item = getattr(ItemName, f"UnlockMission{mission}")
         region = world.multiworld.get_region(name, world.player)
@@ -18,14 +18,14 @@ def set_rules(world):
 
     completed = [
         f"Completed Mission {mission}"
-        for mission in range(1, 92)
+        for mission in world.included_missions
     ]
     checks = RulesChests()
     checks.chestRuleCheck(world)
     bosses = RulesBosses()
     bosses.bossRuleCheck(world)
     missions = RulesMissions()
-    if world.options.charrando == charRando.option_Per_Mission_Rando:
+    if world.options.charrando == charRando.option_Per_Mission_Rando and 4 in world.included_missions:
         missions.mission4Character = world.missionSetRando[4]
     missions.missionRuleCheck(world)
     goal = world.multiworld.get_region(RegionName.DefeatRiku, world.player)
@@ -35,7 +35,7 @@ def set_rules(world):
             goal.entrances[0],
             lambda state: sum(
                 state.has(name, world.player) for name in completed
-            ) >= 64
+            ) >= world.options.missions_required.value
         )
 
     if world.options.goalchoice == goalChoice.option_SeaSalt_Icecream:
@@ -65,26 +65,21 @@ class RulesMissions:
         return state.has_any(("Cure bundle", "Cura bundle", "Curaga bundle"), player)
 
     def missionRuleCheck(self, world):
-        mission = world.multiworld.get_location(LocationName.Mission4Clear, world.player)
-        set_rule(mission, lambda state: self.mission4Check(state, world.player))
-        mission = world.multiworld.get_location(LocationName.Mission4Clear2, world.player)
-        set_rule(mission, lambda state: self.mission4Check(state, world.player))
-        mission = world.multiworld.get_location(LocationName.Mission4Clear3, world.player)
-        set_rule(mission, lambda state: self.mission4Check(state, world.player))
-
-        mission = world.multiworld.get_location(LocationName.Mission10Clear, world.player)
-        set_rule(mission, lambda state: self.mission10Check(state, world.player))
-        mission = world.multiworld.get_location(LocationName.Mission10Clear2, world.player)
-        set_rule(mission, lambda state: self.mission10Check(state, world.player))
-        mission = world.multiworld.get_location(LocationName.Mission10Clear3, world.player)
-        set_rule(mission, lambda state: self.mission10Check(state, world.player))
-
-        mission = world.multiworld.get_location(LocationName.Mission71Clear, world.player)
-        set_rule(mission, lambda state: self.mission71Check(state, world.player))
-        mission = world.multiworld.get_location(LocationName.Mission71Clear2, world.player)
-        set_rule(mission, lambda state: self.mission71Check(state, world.player))
-        mission = world.multiworld.get_location(LocationName.Mission71Clear3, world.player)
-        set_rule(mission, lambda state: self.mission71Check(state, world.player))
+        location_rules = {
+            LocationName.Mission4Clear: self.mission4Check,
+            LocationName.Mission4Clear2: self.mission4Check,
+            LocationName.Mission4Clear3: self.mission4Check,
+            LocationName.Mission10Clear: self.mission10Check,
+            LocationName.Mission10Clear2: self.mission10Check,
+            LocationName.Mission10Clear3: self.mission10Check,
+            LocationName.Mission71Clear: self.mission71Check,
+            LocationName.Mission71Clear2: self.mission71Check,
+            LocationName.Mission71Clear3: self.mission71Check,
+        }
+        for location in world.multiworld.get_locations(world.player):
+            if location.name in location_rules:
+                rule = location_rules[location.name]
+                set_rule(location, lambda state, rule=rule: rule(state, world.player))
 
 
 class RulesBosses:
@@ -134,104 +129,45 @@ class RulesBosses:
         return gears and magic
 
     def bossRuleCheck(self, world):
-        boss = world.multiworld.get_location(LocationName.Mission32Clear, world.player)
-        set_rule(boss, lambda state: self.antlionCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission32Clear2, world.player)
-        set_rule(boss, lambda state: self.antlionCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission32Clear3, world.player)
-        set_rule(boss, lambda state: self.antlionCheck(state, world.player))
-
-        boss = world.multiworld.get_location("Completed Mission 32", world.player)
-        set_rule(boss, lambda state: self.antlionCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission50Clear, world.player)
-        set_rule(boss, lambda state: self.infernalEngineCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission50Clear2, world.player)
-        set_rule(boss, lambda state: self.infernalEngineCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission50Clear3, world.player)
-        set_rule(boss, lambda state: self.infernalEngineCheck(state, world.player))
-
-        boss = world.multiworld.get_location("Completed Mission 50", world.player)
-        set_rule(boss, lambda state: self.infernalEngineCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission61Clear, world.player)
-        set_rule(boss, lambda state: self.guardArmorCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission61Clear2, world.player)
-        set_rule(boss, lambda state: self.guardArmorCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission61Clear3, world.player)
-        set_rule(boss, lambda state: self.guardArmorCheck(state, world.player))
-
-        boss = world.multiworld.get_location("Completed Mission 61", world.player)
-        set_rule(boss, lambda state: self.guardArmorCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission66Clear, world.player)
-        set_rule(boss, lambda state: self.leechgraveCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission66Clear2, world.player)
-        set_rule(boss, lambda state: self.leechgraveCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission66Clear3, world.player)
-        set_rule(boss, lambda state: self.leechgraveCheck(state, world.player))
-
-        boss = world.multiworld.get_location("Completed Mission 66", world.player)
-        set_rule(boss, lambda state: self.leechgraveCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission69Clear, world.player)
-        set_rule(boss, lambda state: self.crimsonPranksterCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission69Clear2, world.player)
-        set_rule(boss, lambda state: self.crimsonPranksterCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission69Clear3, world.player)
-        set_rule(boss, lambda state: self.crimsonPranksterCheck(state, world.player))
-
-        boss = world.multiworld.get_location("Completed Mission 69", world.player)
-        set_rule(boss, lambda state: self.crimsonPranksterCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission78Clear, world.player)
-        set_rule(boss, lambda state: self.rulerOfTheSkyCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission78Clear2, world.player)
-        set_rule(boss, lambda state: self.rulerOfTheSkyCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission78Clear3, world.player)
-        set_rule(boss, lambda state: self.rulerOfTheSkyCheck(state, world.player))
-
-        boss = world.multiworld.get_location("Completed Mission 78", world.player)
-        set_rule(boss, lambda state: self.rulerOfTheSkyCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission90Clear, world.player)
-        set_rule(boss, lambda state: self.xionCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission90Clear2, world.player)
-        set_rule(boss, lambda state: self.xionCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission90Clear3, world.player)
-        set_rule(boss, lambda state: self.xionCheck(state, world.player))
-
-        boss = world.multiworld.get_location("Completed Mission 90", world.player)
-        set_rule(boss, lambda state: self.xionCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission91Clear, world.player)
-        set_rule(boss, lambda state: self.saixCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission91Clear2, world.player)
-        set_rule(boss, lambda state: self.saixCheck(state, world.player))
-
-        boss = world.multiworld.get_location(LocationName.Mission91Clear3, world.player)
-        set_rule(boss, lambda state: self.saixCheck(state, world.player))
-
-        boss = world.multiworld.get_location("Completed Mission 91", world.player)
-        set_rule(boss, lambda state: self.saixCheck(state, world.player))
-
-        boss = world.multiworld.get_location("Defeat Riku", world.player)
-        set_rule(boss, lambda state: self.rikuCheck(state, world.player))
+        location_rules = {
+            LocationName.Mission32Clear: self.antlionCheck,
+            LocationName.Mission32Clear2: self.antlionCheck,
+            LocationName.Mission32Clear3: self.antlionCheck,
+            "Completed Mission 32": self.antlionCheck,
+            LocationName.Mission50Clear: self.infernalEngineCheck,
+            LocationName.Mission50Clear2: self.infernalEngineCheck,
+            LocationName.Mission50Clear3: self.infernalEngineCheck,
+            "Completed Mission 50": self.infernalEngineCheck,
+            LocationName.Mission61Clear: self.guardArmorCheck,
+            LocationName.Mission61Clear2: self.guardArmorCheck,
+            LocationName.Mission61Clear3: self.guardArmorCheck,
+            "Completed Mission 61": self.guardArmorCheck,
+            LocationName.Mission66Clear: self.leechgraveCheck,
+            LocationName.Mission66Clear2: self.leechgraveCheck,
+            LocationName.Mission66Clear3: self.leechgraveCheck,
+            "Completed Mission 66": self.leechgraveCheck,
+            LocationName.Mission69Clear: self.crimsonPranksterCheck,
+            LocationName.Mission69Clear2: self.crimsonPranksterCheck,
+            LocationName.Mission69Clear3: self.crimsonPranksterCheck,
+            "Completed Mission 69": self.crimsonPranksterCheck,
+            LocationName.Mission78Clear: self.rulerOfTheSkyCheck,
+            LocationName.Mission78Clear2: self.rulerOfTheSkyCheck,
+            LocationName.Mission78Clear3: self.rulerOfTheSkyCheck,
+            "Completed Mission 78": self.rulerOfTheSkyCheck,
+            LocationName.Mission90Clear: self.xionCheck,
+            LocationName.Mission90Clear2: self.xionCheck,
+            LocationName.Mission90Clear3: self.xionCheck,
+            "Completed Mission 90": self.xionCheck,
+            LocationName.Mission91Clear: self.saixCheck,
+            LocationName.Mission91Clear2: self.saixCheck,
+            LocationName.Mission91Clear3: self.saixCheck,
+            "Completed Mission 91": self.saixCheck,
+            "Defeat Riku": self.rikuCheck,
+        }
+        for location in world.multiworld.get_locations(world.player):
+            if location.name in location_rules:
+                rule = location_rules[location.name]
+                set_rule(location, lambda state, rule=rule: rule(state, world.player))
 
 
 class RulesChests:
@@ -267,48 +203,25 @@ class RulesChests:
         glide = state.has("Progressive Glide", player)
         return hiJump and glide
 
-    def chestRuleCheck(self,world):
-        #mission 15, 16, 32, 82
-        chest = world.multiworld.get_location(LocationName.Mission15Chest2, world.player)
-        set_rule(chest, lambda state: self.argrabahRoofCheck(state,world.player))
-    
-        chest = world.multiworld.get_location(LocationName.Mission16Chest2, world.player)
-        set_rule(chest, lambda state: self.argrabahRoofCheck(state,world.player))
+    def chestRuleCheck(self, world):
+        location_rules = {
+            LocationName.Mission15Chest2: self.argrabahRoofCheck,
+            LocationName.Mission16Chest2: self.argrabahRoofCheck,
+            LocationName.Mission32Chest2: self.argrabahRoofCheck,
+            LocationName.Mission19Chest0: self.argrabahRoofCheck,
+            LocationName.Mission82Chest1: self.argrabahRoofCheck,
+            LocationName.Mission34Chest0: self.argrabahRoofCheck,
+            LocationName.Mission51Chest7: self.aliceHedgeCheck,
+            LocationName.Mission55Chest4: self.aliceHedgeCheck,
+            LocationName.Mission67Chest4: self.aliceHedgeCheck,
+            LocationName.Mission59Chest2: self.twilightRoofCheck,
+            LocationName.Mission48Chest7: self.caveHiChest,
+            LocationName.Mission48Chest5: self.caveHiBackChest,
+            LocationName.Mission68Chest3: self.caveHiBackChest,
+            LocationName.Mission90Chest2: self.secretDepthsChestCheck,
+        }
+        for location in world.multiworld.get_locations(world.player):
+            if location.name in location_rules:
+                rule = location_rules[location.name]
+                set_rule(location, lambda state, rule=rule: rule(state, world.player))
 
-        chest = world.multiworld.get_location(LocationName.Mission32Chest2, world.player)
-        set_rule(chest, lambda state: self.argrabahRoofCheck(state,world.player))
-
-        chest = world.multiworld.get_location(LocationName.Mission19Chest0, world.player)
-        set_rule(chest, lambda state: self.argrabahRoofCheck(state,world.player))
-
-        chest = world.multiworld.get_location(LocationName.Mission82Chest1, world.player)
-        set_rule(chest, lambda state: self.argrabahRoofCheck(state,world.player))
-
-        chest = world.multiworld.get_location(LocationName.Mission34Chest0, world.player)
-        set_rule(chest, lambda state: self.argrabahRoofCheck(state,world.player))
-
-        chest = world.multiworld.get_location(LocationName.Mission51Chest7, world.player)
-        set_rule(chest, lambda state: self.aliceHedgeCheck(state,world.player))
-
-        chest = world.multiworld.get_location(LocationName.Mission55Chest4, world.player)
-        set_rule(chest, lambda state: self.aliceHedgeCheck(state,world.player))
-
-        chest = world.multiworld.get_location(LocationName.Mission67Chest4, world.player)
-        set_rule(chest, lambda state: self.aliceHedgeCheck(state,world.player))
-
-        chest = world.multiworld.get_location(LocationName.Mission59Chest2, world.player)
-        set_rule(chest, lambda state: self.twilightRoofCheck(state,world.player))
-
-        chest = world.multiworld.get_location(LocationName.Mission48Chest7, world.player)
-        set_rule(chest, lambda state: self.caveHiChest(state,world.player))
-
-        chest = world.multiworld.get_location(LocationName.Mission48Chest5, world.player)
-        set_rule(chest, lambda state: self.caveHiBackChest(state,world.player))
-
-        chest = world.multiworld.get_location(LocationName.Mission68Chest3, world.player)
-        set_rule(chest, lambda state: self.caveHiBackChest(state,world.player))
-
-        chest = world.multiworld.get_location(LocationName.Mission90Chest2, world.player)
-        set_rule(chest, lambda state: self.secretDepthsChestCheck(state,world.player))
-
-    
